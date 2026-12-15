@@ -7,10 +7,12 @@ import '../spaces/account_screen.dart';
 import '../spaces/home_screen.dart';
 import '../spaces/energy_studio_screen.dart';
 import '../spaces/projects_screen.dart';
+import '../spaces/my_energy_screen.dart';
+import '../spaces/field_workbench_screen.dart';
 import '../shop/catalogue_screen.dart';
 import 'brand_mark.dart';
 
-enum _Destination { home, shop, studio, energy, account }
+enum _Destination { home, shop, studio, energy, field, account }
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key, required this.profileRepository});
@@ -48,6 +50,7 @@ class _AppShellState extends State<AppShell> {
     _Destination.shop => 'The energy shop',
     _Destination.studio => 'Energy Studio',
     _Destination.energy => 'My Energy',
+    _Destination.field => 'Field Workbench',
     _Destination.account => 'Your account',
   };
 
@@ -58,7 +61,8 @@ class _AppShellState extends State<AppShell> {
     ),
     _Destination.shop => const CatalogueScreen(),
     _Destination.studio => const EnergyStudioScreen(),
-    _Destination.energy => const ProjectsScreen(),
+    _Destination.energy => const MyEnergyScreen(),
+    _Destination.field => const FieldWorkbenchScreen(),
     _Destination.account => AccountScreen(
       repository: widget.profileRepository,
       profile: profile,
@@ -133,6 +137,11 @@ class _AppShellState extends State<AppShell> {
                       icon: Icon(Icons.solar_power_outlined),
                       selectedIcon: Icon(Icons.solar_power_rounded),
                       label: 'My Energy',
+                    ),
+                    NavigationDestination(
+                      icon: Icon(Icons.handyman_outlined),
+                      selectedIcon: Icon(Icons.handyman_rounded),
+                      label: 'Field',
                     ),
                     NavigationDestination(
                       icon: Icon(Icons.person_outline_rounded),
@@ -417,6 +426,7 @@ class _RailItem extends StatelessWidget {
     _Destination.shop => 'Shop',
     _Destination.studio => 'Energy Studio',
     _Destination.energy => 'My Energy',
+    _Destination.field => 'Field Workbench',
     _Destination.account => 'Account',
   };
   IconData get _icon => switch (destination) {
@@ -426,6 +436,8 @@ class _RailItem extends StatelessWidget {
     _Destination.studio => selected ? Icons.bolt_rounded : Icons.bolt_outlined,
     _Destination.energy =>
       selected ? Icons.solar_power_rounded : Icons.solar_power_outlined,
+    _Destination.field =>
+      selected ? Icons.handyman_rounded : Icons.handyman_outlined,
     _Destination.account =>
       selected ? Icons.person_rounded : Icons.person_outline_rounded,
   };

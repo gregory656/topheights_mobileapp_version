@@ -7,7 +7,7 @@ class LocalDatabase {
   LocalDatabase._();
   static final LocalDatabase instance = LocalDatabase._();
   static const _databaseName = 'top_heights_local.db';
-  static const _databaseVersion = 5;
+  static const _databaseVersion = 7;
   Database? _database;
 
   Future<Database> get database async {
@@ -62,6 +62,8 @@ class LocalDatabase {
     await _createOrders(db);
     await _createEnergyStudio(db);
     await _createProjects(db);
+    await _createMyEnergy(db);
+    await _createFieldWorkbench(db);
   }
 
   Future<void> _createProjects(Database db) async {
@@ -106,6 +108,84 @@ class LocalDatabase {
     );
     await db.execute(
       'CREATE INDEX project_history_idx ON projects(updated_at DESC)',
+    );
+  }
+
+  Future<void> _createMyEnergy(Database db) async {
+    await db.execute('''CREATE TABLE energy_sites (
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, address TEXT NOT NULL DEFAULT '',
+      installed_on TEXT NOT NULL DEFAULT '', handover_on TEXT NOT NULL DEFAULT '',
+      notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )''');
+    await db.execute('''CREATE TABLE site_equipment (
+      id TEXT PRIMARY KEY, site_id TEXT NOT NULL REFERENCES energy_sites(id) ON DELETE CASCADE,
+      name TEXT NOT NULL, manufacturer TEXT NOT NULL DEFAULT '', model TEXT NOT NULL DEFAULT '',
+      serial_number TEXT NOT NULL DEFAULT '', warranty_until TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT ''
+    )''');
+    await db.execute('''CREATE TABLE energy_readings (
+      id TEXT PRIMARY KEY, site_id TEXT NOT NULL REFERENCES energy_sites(id) ON DELETE CASCADE,
+      meter TEXT NOT NULL, value REAL NOT NULL, unit TEXT NOT NULL, recorded_at TEXT NOT NULL,
+      source TEXT NOT NULL DEFAULT 'User entered', notes TEXT NOT NULL DEFAULT ''
+    )''');
+    await db.execute('''CREATE TABLE maintenance_records (
+      id TEXT PRIMARY KEY, site_id TEXT NOT NULL REFERENCES energy_sites(id) ON DELETE CASCADE,
+      title TEXT NOT NULL, details TEXT NOT NULL DEFAULT '', due_on TEXT NOT NULL DEFAULT '',
+      manufacturer_guidance TEXT NOT NULL DEFAULT '', completed INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    )''');
+    await db.execute('''CREATE TABLE service_tickets (
+      id TEXT PRIMARY KEY, site_id TEXT REFERENCES energy_sites(id) ON DELETE SET NULL,
+      order_reference TEXT NOT NULL DEFAULT '', category TEXT NOT NULL, description TEXT NOT NULL,
+      severity TEXT NOT NULL, contact_preference TEXT NOT NULL, attachment_reference TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'Local draft', created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )''');
+    await db.execute('''CREATE TABLE service_ticket_events (
+      id TEXT PRIMARY KEY, ticket_id TEXT NOT NULL REFERENCES service_tickets(id) ON DELETE CASCADE,
+      summary TEXT NOT NULL, created_at TEXT NOT NULL
+    )''');
+    await db.execute('''CREATE TABLE energy_documents (
+      id TEXT PRIMARY KEY, site_id TEXT REFERENCES energy_sites(id) ON DELETE CASCADE,
+      name TEXT NOT NULL, kind TEXT NOT NULL, reference TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    )''');
+  }
+
+  Future<void> _createFieldWorkbench(Database db) async {
+    await db.execute('''CREATE TABLE field_jobs (
+      id TEXT PRIMARY KEY, title TEXT NOT NULL, site_id TEXT, ticket_id TEXT, project_id TEXT,
+      contact_notes TEXT NOT NULL DEFAULT '', work_description TEXT NOT NULL DEFAULT '',
+      priority TEXT NOT NULL DEFAULT 'Normal', planned_window TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'Assigned locally', entered_by TEXT NOT NULL DEFAULT '',
+      report TEXT NOT NULL DEFAULT '', handover_notes TEXT NOT NULL DEFAULT '',
+      follow_up TEXT NOT NULL DEFAULT '', attachment_reference TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+    )''');
+    await db.execute('''CREATE TABLE field_job_events (
+      id TEXT PRIMARY KEY, job_id TEXT NOT NULL REFERENCES field_jobs(id) ON DELETE CASCADE,
+      summary TEXT NOT NULL, created_at TEXT NOT NULL
+    )''');
+    await db.execute('''CREATE TABLE field_checklist_templates (
+      id TEXT PRIMARY KEY, title TEXT NOT NULL, items TEXT NOT NULL, updated_at TEXT NOT NULL
+    )''');
+    await db.execute('''CREATE TABLE field_job_checklist (
+      id TEXT PRIMARY KEY, job_id TEXT NOT NULL REFERENCES field_jobs(id) ON DELETE CASCADE,
+      title TEXT NOT NULL, completed INTEGER NOT NULL DEFAULT 0, notes TEXT NOT NULL DEFAULT '',
+      completed_at TEXT NOT NULL DEFAULT ''
+    )''');
+    await db.execute('''CREATE TABLE field_job_parts (
+      id TEXT PRIMARY KEY, job_id TEXT NOT NULL REFERENCES field_jobs(id) ON DELETE CASCADE,
+      product_id TEXT, name TEXT NOT NULL, quantity INTEGER NOT NULL CHECK(quantity > 0), created_at TEXT NOT NULL
+    )''');
+    await db.execute('''CREATE TABLE field_stock_movements (
+      id TEXT PRIMARY KEY, job_id TEXT NOT NULL REFERENCES field_jobs(id) ON DELETE CASCADE,
+      product_id TEXT NOT NULL, quantity INTEGER NOT NULL, summary TEXT NOT NULL, created_at TEXT NOT NULL
+    )''');
+    await db.execute('''CREATE TABLE field_test_readings (
+      id TEXT PRIMARY KEY, job_id TEXT NOT NULL REFERENCES field_jobs(id) ON DELETE CASCADE,
+      label TEXT NOT NULL, value TEXT NOT NULL, unit TEXT NOT NULL, created_at TEXT NOT NULL
+    )''');
+    await db.execute(
+      "INSERT INTO field_checklist_templates(id,title,items,updated_at) VALUES('starter','Safety and commissioning','Isolate equipment and confirm safe working area|Record pre-work condition|Complete agreed commissioning checks|Explain operation and care to customer',CURRENT_TIMESTAMP)",
     );
   }
 
@@ -234,6 +314,10 @@ class LocalDatabase {
           await _createEnergyStudio(db);
         case 5:
           await _createProjects(db);
+        case 6:
+          await _createMyEnergy(db);
+        case 7:
+          await _createFieldWorkbench(db);
       }
     }
   }
