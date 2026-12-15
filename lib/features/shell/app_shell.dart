@@ -6,7 +6,6 @@ import '../../data/profile_repository.dart';
 import '../spaces/account_screen.dart';
 import '../spaces/home_screen.dart';
 import '../spaces/energy_studio_screen.dart';
-import '../spaces/projects_screen.dart';
 import '../spaces/my_energy_screen.dart';
 import '../spaces/field_workbench_screen.dart';
 import '../shop/catalogue_screen.dart';
